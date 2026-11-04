@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lautsprecher-Gehäusesimulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Layout: Messgeräte-Look. Links Bedienfeld je Kanal (Top/Bass), rechts System-Summe, Kennzahlen, Diagrammraster. */
+:root{
+  --bg:#eef0f3; --panel:#ffffff; --ink:#1b222c; --muted:#5f6b7a; --line:#d5dae1;
+  --accent:#1f5fd1; --top:#1f5fd1; --accent2:#d9731a; --sub:#7b3fc4; --ghost:#9aa6b5;
+  --ok:#1d8a4e; --warn:#b98100; --crit:#c8372d;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11151b; --panel:#191f27; --ink:#e4e8ee; --muted:#8e9aab; --line:#2b333e;
+    --accent:#5b93ff; --top:#5b93ff; --accent2:#f0913a; --sub:#b38cff; --ghost:#5e6a7a;
+    --ok:#3cbf77; --warn:#e0aa2a; --crit:#f0655a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11151b; --panel:#191f27; --ink:#e4e8ee; --muted:#8e9aab; --line:#2b333e;
+  --accent:#5b93ff; --top:#5b93ff; --accent2:#f0913a; --sub:#b38cff; --ghost:#5e6a7a;
+  --ok:#3cbf77; --warn:#e0aa2a; --crit:#f0655a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-body)}
+header{padding:18px 20px 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font:600 22px/1.2 var(--font-display);margin:0;letter-spacing:.01em;text-wrap:balance}
+header p{margin:0;color:var(--muted);font-size:13px}
+.wrap{display:grid;grid-template-columns:330px 1fr;gap:16px;padding:10px 20px 24px}
+.wrap.sub-active{--accent:var(--sub)}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;padding:10px 16px 24px}}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.card h2{font:600 12px/1 var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-bottom:12px}
+.seg button{all:unset;cursor:pointer;text-align:center;padding:8px 6px;font-weight:500;color:var(--muted);line-height:1.25}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.seg.drv{margin:0;background:var(--panel)}
+.seg.drv button{padding:10px 6px}
+.seg.drv button small{display:block;font-weight:400;font-size:11.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.seg.drv button#d-top[aria-pressed="true"]{background:var(--top)}
+.seg.drv button#d-sub[aria-pressed="true"]{background:var(--sub)}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.field{display:grid;grid-template-columns:1fr 78px;gap:4px 10px;align-items:center;margin-bottom:10px}
+.field label{font-size:13px}
+.field label small{color:var(--muted);font-size:12px}
+.field input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--accent);margin:0}
+.field input[type=number],select,input[type=text],textarea{width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:13px var(--font-mono);text-align:right;font-variant-numeric:tabular-nums}
+select,input[type=text]{text-align:left;font-family:var(--font-body)}
+textarea{text-align:left;font-size:11.5px;min-height:70px;resize:vertical}
+.field.wide{grid-template-columns:1fr}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.row2 .field{grid-template-columns:1fr 70px}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px}
+.check input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.hint{font-size:12px;color:var(--muted);margin:2px 0 0}
+.hint b{font-family:var(--font-mono);font-weight:500;color:var(--ink)}
+.presets,.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;padding:6px 9px;font:500 12.5px var(--font-body)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{color:#fff;filter:brightness(1.08)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+details summary{cursor:pointer;font:600 12px var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+details[open] summary{margin-bottom:12px}
+.tsgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.tsgrid .field{grid-template-columns:1fr 64px;margin:0}
+.derived{font:12px/1.6 var(--font-mono);color:var(--muted);margin-top:10px;font-variant-numeric:tabular-nums}
+.status{font-size:12px;color:var(--ok);min-height:1.2em;margin:6px 0 0}
+main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:10px 12px}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font:500 22px/1.25 var(--font-mono);font-variant-numeric:tabular-nums}
+.tile .v small{font-size:13px;color:var(--muted)}
+.tile .s{font-size:12px;color:var(--muted)}
+.tile.ok{border-left-color:var(--ok)} .tile.warn{border-left-color:var(--warn)} .tile.crit{border-left-color:var(--crit)}
+.pill{display:inline-block;font:600 11px/1 var(--font-body);padding:3px 6px;border-radius:99px;color:#fff;vertical-align:2px;margin-left:4px}
+.pill.ok{background:var(--ok)} .pill.warn{background:var(--warn)} .pill.crit{background:var(--crit)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:1150px){.charts{grid-template-columns:1fr}}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 12px 8px}
+.chart.sys{border-top:3px solid var(--sub)}
+.chart .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.chart h3{margin:0;font:600 14px var(--font-body)}
+.chart h3 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:14px;height:0;border-top:2px solid var(--c);margin-right:5px;vertical-align:3px}
+.legend span.dash::before{border-top-style:dashed}
+canvas{display:block;width:100%;height:250px;touch-action:none}
+.chart.sys canvas{height:290px}
+.chart.hidden{display:none}
+.section-label{font:600 12px var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:4px 0 -4px;display:flex;align-items:center;gap:8px}
+.section-label i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cur)}
+.notes{font-size:12.5px;color:var(--muted);max-width:80ch}
+.notes p{margin:0 0 6px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar .hint{margin:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Lautsprecher-Gehäusesimulation</h1>
+  <p>Top und Bass in getrennten Gehäusen · Halbraum (2π), 1 m · Thiele-Small-Modell</p>
+</header>
+
+<div class="wrap" id="wrap">
+<aside>
+  <div class="seg drv" role="group" aria-label="Kanal wählen">
+    <button id="d-top" aria-pressed="true">Top<small id="d-top-s"></small></button>
+    <button id="d-sub" aria-pressed="false">Bass<small id="d-sub-s"></small></button>
+  </div>
+
+  <section class="card" aria-labelledby="h-drv">
+    <h2 id="h-drv">Treiber</h2>
+    <div class="field wide">
+      <label for="drv" class="vh">Treiber wählen</label>
+      <select id="drv"></select>
+    </div>
+    <div class="field" style="grid-template-columns:96px 1fr"><label for="dname">Name</label><input id="dname" type="text" maxlength="40"></div>
+    <div class="field" style="grid-template-columns:96px 1fr"><label for="ddesc">Beschreibung</label><input id="ddesc" type="text" maxlength="40"></div>
+    <div class="btns">
+      <button class="btn" id="dsave">Als eigenen Treiber speichern</button>
+      <button class="btn" id="ddel">Eigenen Treiber löschen</button>
+    </div>
+    <p class="status" id="dstatus" role="status"></p>
+    <div id="sub-opts">
+      <label class="check"><input id="on" type="checkbox"> Bass im System verwenden</label>
+    </div>
+    <div class="field" style="margin:0">
+      <label for="n">Anzahl Treiber <small>je eigenes Gehäuse</small></label>
+      <select id="n"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+    </div>
+  </section>
+
+  <section class="card">
+    <details id="tsdetails">
+      <summary>Treiberparameter (T/S)</summary>
+      <div class="tsgrid" id="tsgrid"></div>
+      <div class="derived" id="derived"></div>
+      <div style="margin-top:10px"><button class="btn" id="reset-ts">Werte des gewählten Treibers wiederherstellen</button></div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-box">
+    <h2 id="h-box">Gehäuse</h2>
+    <div class="seg" role="group" aria-label="Gehäusetyp">
+      <button id="t-cb" aria-pressed="false">Geschlossen</button>
+      <button id="t-br" aria-pressed="true">Bassreflex</button>
+    </div>
+    <div class="field">
+      <label for="vb-n">Nettovolumen <small>Liter</small></label>
+      <input id="vb-n" type="number" min="0.3" max="400" step="0.1">
+      <input id="vb" type="range" min="0.5" max="30" step="0.1" aria-label="Nettovolumen">
+    </div>
+    <div id="br-only">
+      <div class="field">
+        <label for="fb-n">Abstimmfrequenz Fb <small>Hz</small></label>
+        <input id="fb-n" type="number" min="15" max="200" step="1">
+        <input id="fb" type="range" min="18" max="150" step="1" aria-label="Abstimmfrequenz">
+      </div>
+      <div class="field">
+        <label for="pd-n">Rohrdurchmesser <small>cm innen</small></label>
+        <input id="pd-n" type="number" min="1" max="25" step="0.1">
+        <input id="pd" type="range" min="2" max="15" step="0.1" aria-label="Rohrdurchmesser">
+      </div>
+      <div class="field">
+        <label for="pn">Anzahl Rohre</label>
+        <select id="pn"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </div>
+      <div class="field">
+        <label for="ql-n">Leckverluste QL <small>7 = typisch</small></label>
+        <input id="ql-n" type="number" min="2" max="30" step="0.5">
+        <input id="ql" type="range" min="2" max="20" step="0.5" aria-label="QL">
+      </div>
+      <p class="hint" id="porttxt"></p>
+    </div>
+    <p class="hint" id="grosstxt"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-pre">
+    <h2 id="h-pre">Gehäusevorschläge</h2>
+    <div class="presets" id="presets"></div>
+    <p class="hint" style="margin-top:8px">Aus den T/S-Werten berechnet. Ein Klick setzt Gehäuse, Abstimmung und Rohr, Filter bleiben.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-sig">
+    <h2 id="h-sig">Ansteuerung &amp; Filter</h2>
+    <div class="field">
+      <label for="pw-n">Leistung <small>W pro Treiber</small></label>
+      <input id="pw-n" type="number" min="0.1" max="5000" step="0.1">
+      <input id="pw" type="range" min="0" max="1" step="0.001" aria-label="Leistung">
+    </div>
+    <p class="hint" id="volttxt"></p>
+    <div class="field" style="margin-top:10px">
+      <label for="rs-n">Serienwiderstand <small>Ω, Kabel/Spule</small></label>
+      <input id="rs-n" type="number" min="0" max="3" step="0.05">
+    </div>
+    <div class="row2">
+      <div class="field"><label for="hp">Hochpass</label>
+        <select id="hp"><option value="off">aus</option><option value="bw2">12 dB BW</option><option value="lr4">24 dB LR</option></select></div>
+      <div class="field"><label for="hpf-n">bei <small>Hz</small></label><input id="hpf-n" type="number" min="10" max="500" step="1"></div>
+      <div class="field"><label for="lp">Tiefpass</label>
+        <select id="lp"><option value="off">aus</option><option value="bw2">12 dB BW</option><option value="lr4">24 dB LR</option></select></div>
+      <div class="field"><label for="lpf-n">bei <small>Hz</small></label><input id="lpf-n" type="number" min="30" max="1000" step="1"></div>
+      <div class="field"><label for="trim-n">Pegel <small>dB</small></label><input id="trim-n" type="number" min="-30" max="12" step="0.5"></div>
+      <div class="field"><label for="dly-n">Delay <small>ms</small></label><input id="dly-n" type="number" min="0" max="30" step="0.1"></div>
+    </div>
+    <div class="field" style="margin:0">
+      <label for="pol">Polarität</label>
+      <select id="pol"><option value="1">normal</option><option value="-1">invertiert</option></select>
+    </div>
+    <p class="hint">Filter als aktive Weiche (DSP) gerechnet. Pegel und Delay wirken auf die Summe; die Leistungsangabe gilt im Durchlassbereich.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-setup">
+    <h2 id="h-setup">Setup speichern &amp; laden</h2>
+    <div class="btns">
+      <button class="btn primary" id="s-dl">Als Datei speichern</button>
+      <button class="btn" id="s-copy">Kopieren</button>
+      <label class="btn" for="s-file">Datei laden</label>
+      <input id="s-file" type="file" accept=".json,application/json,text/plain" class="vh">
+      <button class="btn" id="s-reset">Auf Standard zurücksetzen</button>
+    </div>
+    <div class="field wide" style="margin:10px 0 6px">
+      <label for="s-text">Setup als Text einfügen</label>
+      <textarea id="s-text" placeholder='{"top":{…},"sub":{…}}'></textarea>
+    </div>
+    <button class="btn" id="s-paste">Aus Text laden</button>
+    <p class="status" id="sstatus" role="status"></p>
+    <p class="hint">Das Setup enthält beide Kanäle samt Treiberwerten, Gehäuse und Filter. Eigene Treiber und der letzte Stand bleiben zusätzlich in diesem Browser gespeichert.</p>
+  </section>
+</aside>
+
+<main>
+  <section class="chart sys">
+    <div class="head"><h3>System<small id="systxt"></small></h3><div class="legend" id="lg-sys"></div></div>
+    <canvas id="c-sys"></canvas>
+  </section>
+
+  <div class="section-label" id="seclabel"><i></i><span></span></div>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="freeze">Aktuelle Kurve als Vergleich festhalten</button>
+    <button class="btn" id="unfreeze">Vergleich löschen</button>
+    <p class="hint" id="freezetxt"></p>
+  </div>
+
+  <div class="charts">
+    <section class="chart"><div class="head"><h3>Frequenzgang</h3><div class="legend" id="lg-spl"></div></div><canvas id="c-spl"></canvas></section>
+    <section class="chart"><div class="head"><h3>Maximalpegel (Xmax / thermisch)</h3><div class="legend" id="lg-max"></div></div><canvas id="c-max"></canvas></section>
+    <section class="chart"><div class="head"><h3>Membranauslenkung (Spitze)</h3><div class="legend" id="lg-x"></div></div><canvas id="c-x"></canvas></section>
+    <section class="chart"><div class="head"><h3>Impedanz <small>pro Treiber</small></h3><div class="legend" id="lg-z"></div></div><canvas id="c-z"></canvas></section>
+    <section class="chart" id="sec-v"><div class="head"><h3>Luftgeschwindigkeit im Rohr (Spitze)</h3><div class="legend" id="lg-v"></div></div><canvas id="c-v"></canvas></section>
+    <section class="chart"><div class="head"><h3>Gruppenlaufzeit</h3><div class="legend" id="lg-gd"></div></div><canvas id="c-gd"></canvas></section>
+  </div>
+
+  <div class="notes">
+    <p>So gehst du vor: Kanal oben links wählen, Treiber aus der Liste nehmen oder „Neuer Treiber“ wählen und die T/S-Werte aus dem Datenblatt eintragen (Fs, Qms, Qes, Vas, Re, Le, Sd, Xmax, Pmax). Danach einen Gehäusevorschlag anklicken und von dort aus feinjustieren.</p>
+    <p>Modell: Thiele-Small-Ersatzschaltbild mit Schwingspuleninduktivität, Gehäuseverlusten (QL) und Rohrverlusten, abgestrahlt in den Halbraum. Mehrere Treiber gelten als je eigenes Gehäuse mit gleicher Spannung (+6 dB pro Verdopplung). Die Systemsumme addiert Top und Bass phasenrichtig, als stünden beide gleich weit vom Hörplatz; Abstandsunterschiede gleichst du mit dem Delay aus (1 ms ≈ 34 cm).</p>
+    <p>Nicht enthalten: Baffle-Step (frei aufgestellt liegt der Bass real 3–6 dB tiefer), Raumeinfluss, Membranaufbruch, Hochtöner. Oberhalb ca. 500 Hz nur als Trend lesen. Volumen sind netto; das Bruttovolumen inkl. Treiber und Rohr steht unter den Reglern. Exemplarstreuung ±10–15 % bei Fs, Qts und Vas ist normal.</p>
+  </div>
+</main>
+</div>
+
+<script>
+(function(){
+"use strict";
+const RHO=1.18, C0=343, PREF=20e-6, QP=60;
+const FMIN=10, FMAX=2000, NPTS=420;
+const LS_DRV="lsim-drivers-v1", LS_SET="lsim-setup-v1";
+
+/* ---------- Treiberbibliothek (Datenblattwerte, loudspeakerdatabase.com) ---------- */
+const BUILTIN={
+  "bc-6fhx51":{name:"B&C 6FHX51",desc:"6,5″ Koax, 8 Ω",fs:85,qms:7.8,qes:0.40,vas:5.0,re:5.5,le:1.0,sd:132,xmax:5.7,pe:150,znom:8,dvol:1.0},
+  "sica-8s25cp":{name:"SICA 8S2,5CP",desc:"8″ Bass, 8 Ω",fs:54,qms:3.44,qes:0.37,vas:18.6,re:5.1,le:1.0,sd:214,xmax:5.0,pe:300,znom:8,dvol:1.3}
+};
+const DRVKEYS=["name","desc","fs","qms","qes","vas","re","le","sd","xmax","pe","znom","dvol"];
+const TSDEF=[
+  ["fs","Fs","Hz",1,5,500],["qms","Qms","",0.1,0.5,50],["qes","Qes","",0.01,0.05,5],["vas","Vas","L",0.1,0.1,1000],
+  ["re","Re","Ω",0.1,0.5,32],["le","Le","mH",0.05,0,10],["sd","Sd","cm²",1,5,5000],["xmax","Xmax","mm",0.1,0.5,50],
+  ["pe","Pmax","W",5,1,5000],["znom","Znenn","Ω",1,1,32],["dvol","Treibervol.","L",0.1,0,20]
+];
+let USER={};
+try{USER=JSON.parse(localStorage.getItem(LS_DRV)||"{}")||{};}catch(e){USER={};}
+const lib=()=>Object.assign({},BUILTIN,USER);
+const pickDrv=k=>{const d=lib()[k];const o={};DRVKEYS.forEach(x=>o[x]=d[x]);return o;};
+
+function defaults(){
+  return {
+    top:Object.assign(pickDrv("bc-6fhx51"),{drv:"bc-6fhx51",type:"br",vb:8,fb:66,pd:5.5,pn:1,ql:7,power:150,rs:0,hp:"lr4",hpf:100,lp:"off",lpf:200,trim:0,dly:0,pol:1,n:1,on:true}),
+    sub:Object.assign(pickDrv("sica-8s25cp"),{drv:"sica-8s25cp",type:"br",vb:25,fb:47,pd:7,pn:2,ql:7,power:120,rs:0,hp:"lr4",hpf:40,lp:"lr4",lpf:100,trim:0,dly:0,pol:1,n:1,on:true})
+  };
+}
+let ST=defaults();
+try{const s=JSON.parse(localStorage.getItem(LS_SET)||"null");if(s)ST=sanitize(s);}catch(e){}
+let act="top";
+const frozen={top:null,sub:null};
+const P=()=>ST[act];
+
+function sanitize(s){
+  const d=defaults();
+  ["top","sub"].forEach(ch=>{
+    const src=s&&s[ch]?s[ch]:{};
+    Object.keys(d[ch]).forEach(k=>{
+      const dv=d[ch][k], v=src[k];
+      if(typeof dv==="number"){const n=Number(v);if(isFinite(n))d[ch][k]=n;}
+      else if(typeof dv==="boolean"){if(typeof v==="boolean")d[ch][k]=v;}
+      else if(typeof v==="string"){d[ch][k]=v.slice(0,60);}
+    });
+    if(!["br","cb"].includes(d[ch].type))d[ch].type="br";
+    ["hp","lp"].forEach(k=>{if(!["off","bw2","lr4"].includes(d[ch][k]))d[ch][k]="off";});
+    d[ch].pol=d[ch].pol<0?-1:1; d[ch].n=Math.min(4,Math.max(1,Math.round(d[ch].n)));d[ch].pn=Math.min(4,Math.max(1,Math.round(d[ch].pn)));
+  });
+  d.top.on=true;
+  return d;
+}
+
+/* ---------- complex helpers ---------- */
+const cx=(re,im)=>({re:re,im:im||0});
+const add=(a,b)=>cx(a.re+b.re,a.im+b.im);
+const sub=(a,b)=>cx(a.re-b.re,a.im-b.im);
+const mul=(a,b)=>cx(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
+const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return cx((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
+const sc=(a,k)=>cx(a.re*k,a.im*k);
+const mag=a=>Math.hypot(a.re,a.im);
+const par=(a,b)=>div(mul(a,b),add(a,b));
+
+const freqs=new Float64Array(NPTS);
+for(let i=0;i<NPTS;i++) freqs[i]=FMIN*Math.pow(FMAX/FMIN,i/(NPTS-1));
+
+function derive(p){
+  const sd=p.sd*1e-4, ws=2*Math.PI*p.fs;
+  const cms=p.vas*1e-3/(RHO*C0*C0*sd*sd);
+  const mms=1/(ws*ws*cms);
+  const bl=Math.sqrt(ws*mms*p.re/p.qes);
+  const rms=ws*mms/p.qms;
+  const qts=p.qes*p.qms/(p.qes+p.qms);
+  const eta=4*Math.PI*Math.PI*Math.pow(p.fs,3)*p.vas*1e-3/(Math.pow(C0,3)*p.qes);
+  return {sd,cms,mms,bl,rms,qts,eta,spl1w:112.1+10*Math.log10(eta)};
+}
+function port(p){
+  const D=p.pd/100, sp1=Math.PI*D*D/4, spt=sp1*p.pn, vb=p.vb*1e-3, wb=2*Math.PI*p.fb;
+  const leff=C0*C0*spt/(wb*wb*vb);
+  return {D,spt,leff,lphys:leff-0.732*D,map:RHO*leff/spt,wb,vol:spt*Math.max(leff-0.732*D,0)};
+}
+function bw2(w,wc,lp){const s=cx(0,w),s2=mul(s,s);const den=add(add(s2,sc(s,wc/0.7071)),cx(wc*wc,0));return div(lp?cx(wc*wc,0):s2,den);}
+function filt(p,w){
+  let H=cx(1,0);
+  if(p.hp!=="off"){const h=bw2(w,2*Math.PI*p.hpf,false);H=mul(H,p.hp==="lr4"?mul(h,h):h);}
+  if(p.lp!=="off"){const h=bw2(w,2*Math.PI*p.lpf,true);H=mul(H,p.lp==="lr4"?mul(h,h):h);}
+  return H;
+}
+
+function simulate(p,mode){ // mode: "box" | "baffle"
+  const d=derive(p), V=Math.sqrt(p.power*p.znom), sd=d.sd;
+  const vb=p.vb*1e-3, cab=vb/(RHO*C0*C0);
+  const br=p.type==="br"&&mode!=="baffle";
+  const pt=port(p);
+  const wbox=br?pt.wb:2*Math.PI*p.fs*Math.sqrt(1+p.vas/p.vb);
+  const ral=p.ql/(wbox*cab), rap=pt.wb*pt.map/QP;
+  const N=NPTS, out={spl:new Float64Array(N),cone:new Float64Array(N),port:new Float64Array(N),x:new Float64Array(N),
+    v:new Float64Array(N),z:new Float64Array(N),gd:new Float64Array(N),max:new Float64Array(N),lim:new Array(N),p:new Array(N)};
+  const Vth=Math.sqrt(p.pe*p.znom), k=RHO/(2*Math.PI);
+  const gm=Math.pow(10,p.trim/20)*p.n, ndb=20*Math.log10(p.n);
+  const ph=new Float64Array(N);
+  for(let i=0;i<N;i++){
+    const w=2*Math.PI*freqs[i], jw=cx(0,w);
+    const Ze=cx(p.re+p.rs,w*p.le*1e-3);
+    const pg=sc(div(sc(filt(p,w),V*d.bl),Ze),1/sd);
+    const Zae=div(cx(d.bl*d.bl/(sd*sd),0),Ze);
+    const Zas=sc(add(cx(d.rms,w*d.mms),div(cx(1,0),cx(0,w*d.cms))),1/(sd*sd));
+    let Zload=cx(0,0), Zport=null;
+    if(mode!=="baffle"){
+      const Zbox=par(div(cx(1,0),cx(0,w*cab)),cx(ral,0));
+      if(br){Zport=cx(rap,w*pt.map);Zload=par(Zbox,Zport);} else Zload=Zbox;
+    }
+    const Ud=div(pg,add(add(Zae,Zas),Zload));
+    const Ip=br?div(mul(Ud,Zload),Zport):cx(0,0);
+    const U0=sub(Ud,Ip);
+    const a=-w*p.dly*1e-3, g=gm*p.pol;
+    const pr=mul(sc(mul(jw,U0),k),cx(g*Math.cos(a),g*Math.sin(a)));
+    out.p[i]=pr;
+    out.spl[i]=20*Math.log10(Math.max(mag(pr),1e-12)/PREF);
+    ph[i]=Math.atan2(pr.im,pr.re);
+    out.cone[i]=20*Math.log10(Math.max(mag(sc(mul(jw,Ud),k))*gm,1e-12)/PREF);
+    out.port[i]=br?20*Math.log10(Math.max(mag(sc(mul(jw,Ip),k))*gm,1e-12)/PREF):NaN;
+    out.x[i]=mag(Ud)/(sd*w)*Math.SQRT2*1000;
+    out.v[i]=br?mag(Ip)/pt.spt*Math.SQRT2:NaN;
+    out.z[i]=mag(add(Ze,div(cx(d.bl*d.bl/(sd*sd),0),add(Zas,Zload))));
+    const Vx=V*p.xmax/Math.max(out.x[i],1e-9);
+    out.lim[i]=Vx<Vth?"x":"t";
+    out.max[i]=out.spl[i]+20*Math.log10(Math.min(Vth,Vx)/V);
+  }
+  out.gd=groupDelay(ph);
+  out.V=V; out.d=d; out.pt=pt; out.br=br; out.ndb=ndb;
+  return out;
+}
+function groupDelay(ph){
+  const N=ph.length,uw=new Float64Array(N),gd=new Float64Array(N);uw[0]=ph[0];
+  for(let i=1;i<N;i++){let dp=ph[i]-ph[i-1];while(dp>Math.PI)dp-=2*Math.PI;while(dp<-Math.PI)dp+=2*Math.PI;uw[i]=uw[i-1]+dp;}
+  for(let i=0;i<N;i++){const a=Math.max(0,i-1),b=Math.min(N-1,i+1);gd[i]=-(uw[b]-uw[a])/(2*Math.PI*(freqs[b]-freqs[a]))*1000;}
+  return gd;
+}
+function interp(arr,f){
+  const t=Math.log(f/FMIN)/Math.log(FMAX/FMIN)*(NPTS-1);
+  const i=Math.max(0,Math.min(NPTS-2,Math.floor(t))), r=t-i;
+  return arr[i]*(1-r)+arr[i+1]*r;
+}
+function fDown(arr,ref,db,from){
+  let i=Math.round(Math.log(from/FMIN)/Math.log(FMAX/FMIN)*(NPTS-1));
+  for(;i>0;i--){ if(arr[i-1]<ref-db){ const a=arr[i-1],b=arr[i],t=(ref-db-a)/(b-a); return Math.exp(Math.log(freqs[i-1])+t*(Math.log(freqs[i])-Math.log(freqs[i-1]))); } }
+  return NaN;
+}
+const maxOf=(a,lo)=>{let m=-Infinity;for(let i=0;i<a.length;i++){if((lo==null||freqs[i]>=lo)&&isFinite(a[i])&&a[i]>m)m=a[i];}return m;};
+const fx=(v,d)=>isFinite(v)?v.toFixed(d):"–";
+
+/* ---------- theme tokens ---------- */
+function tok(){const cs=getComputedStyle(document.documentElement);const g=n=>cs.getPropertyValue(n).trim();
+  return {ink:g("--ink"),muted:g("--muted"),line:g("--line"),accent:g("--top"),top:g("--top"),accent2:g("--accent2"),sub:g("--sub"),ghost:g("--ghost"),crit:g("--crit"),warn:g("--warn"),panel:g("--panel"),mono:g("--font-mono")};}
+
+/* ---------- chart ---------- */
+const charts={};
+function mkChart(id){const c={canvas:document.getElementById(id),hover:null,cfg:null};
+  const mv=e=>{const r=c.canvas.getBoundingClientRect();c.hover=e.clientX-r.left;draw(c);};
+  c.canvas.addEventListener("pointermove",mv);c.canvas.addEventListener("pointerdown",mv);
+  c.canvas.addEventListener("pointerleave",()=>{c.hover=null;draw(c);});
+  charts[id]=c;return c;}
+function niceStep(span,target){const raw=span/target,p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtF(f){return f>=1000?(f/1000)+"k":String(f);}
+function draw(c){
+  const cfg=c.cfg;if(!cfg)return;
+  const cv=c.canvas,ctx=cv.getContext("2d"),dpr=window.devicePixelRatio||1;
+  const W=cv.clientWidth,H=cv.clientHeight; if(!W)return;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  const T=tok();const L=46,R=10,Tp=8,B=24,pw=W-L-R,ph=H-Tp-B;
+  const X=f=>L+Math.log(f/FMIN)/Math.log(FMAX/FMIN)*pw;
+  const Y=v=>Tp+(1-(v-cfg.ymin)/(cfg.ymax-cfg.ymin))*ph;
+  const col=n=>T[n]||n;
+  ctx.clearRect(0,0,W,H);
+  ctx.font="11px "+T.mono;ctx.lineWidth=1;
+  const majors=[10,20,50,100,200,500,1000,2000];
+  for(let dec=10;dec<FMAX;dec*=10)for(let m=1;m<10;m++){const f=dec*m;if(f<FMIN||f>FMAX)continue;
+    ctx.strokeStyle=T.line;ctx.globalAlpha=majors.includes(f)?1:0.45;ctx.beginPath();ctx.moveTo(Math.round(X(f))+.5,Tp);ctx.lineTo(Math.round(X(f))+.5,Tp+ph);ctx.stroke();}
+  ctx.globalAlpha=1;ctx.fillStyle=T.muted;ctx.textAlign="center";ctx.textBaseline="top";
+  majors.forEach(f=>ctx.fillText(fmtF(f),X(f),Tp+ph+6));
+  const st=cfg.step||niceStep(cfg.ymax-cfg.ymin,5);
+  ctx.textAlign="right";ctx.textBaseline="middle";
+  for(let v=Math.ceil(cfg.ymin/st)*st;v<=cfg.ymax+1e-9;v+=st){const y=Math.round(Y(v))+.5;
+    ctx.strokeStyle=T.line;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();
+    ctx.fillText((Math.abs(v)<1e-9?0:+v.toFixed(2))+"",L-6,y);}
+  ctx.save();ctx.translate(11,Tp+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.fillText(cfg.unit,0,0);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(L,Tp,pw,ph);ctx.clip();
+  (cfg.hlines||[]).forEach(h=>{const y=Y(h.v);ctx.strokeStyle=col(h.color);ctx.setLineDash([5,4]);ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=col(h.color);ctx.textAlign="left";ctx.textBaseline="bottom";ctx.fillText(h.label,L+6,y-3);});
+  cfg.series.forEach(s=>{if(!s.data)return;ctx.strokeStyle=col(s.color);ctx.lineWidth=s.width||2;ctx.setLineDash(s.dash||[]);ctx.globalAlpha=s.alpha||1;
+    ctx.beginPath();let pen=false;for(let i=0;i<NPTS;i++){const v=s.data[i];if(!isFinite(v)){pen=false;continue;}const x=X(freqs[i]),y=Y(Math.max(v,cfg.ymin-50));if(!pen){ctx.moveTo(x,y);pen=true;}else ctx.lineTo(x,y);}ctx.stroke();
+    if(s.fill){ctx.globalAlpha=0.08;ctx.lineTo(X(FMAX),Y(cfg.ymin));ctx.lineTo(X(FMIN),Y(cfg.ymin));ctx.closePath();ctx.fillStyle=col(s.color);ctx.fill();}
+    ctx.globalAlpha=1;ctx.setLineDash([]);});
+  ctx.restore();
+  if(c.hover!=null&&c.hover>=L&&c.hover<=L+pw){
+    const f=FMIN*Math.pow(FMAX/FMIN,(c.hover-L)/pw);const x=X(f);
+    ctx.strokeStyle=T.muted;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+.5,Tp);ctx.lineTo(x+.5,Tp+ph);ctx.stroke();
+    const rows=[[f<100?f.toFixed(1)+" Hz":Math.round(f)+" Hz",T.ink]];
+    cfg.series.forEach(s=>{if(!s.data||!s.name)return;const v=interp(s.data,f);if(!isFinite(v))return;rows.push([s.name+": "+v.toFixed(cfg.dec??1)+" "+cfg.unitShort,col(s.color)]);
+      const yy=Y(v);if(yy>=Tp&&yy<=Tp+ph){ctx.fillStyle=col(s.color);ctx.beginPath();ctx.arc(x,yy,3,0,7);ctx.fill();}});
+    ctx.font="11.5px "+T.mono;const bw=Math.max(...rows.map(r=>ctx.measureText(r[0]).width))+14,bh=rows.length*16+8;
+    let bx=x+10;if(bx+bw>L+pw)bx=x-10-bw;const by=Tp+6;
+    ctx.fillStyle=T.panel;ctx.strokeStyle=T.line;ctx.globalAlpha=.94;ctx.fillRect(bx,by,bw,bh);ctx.globalAlpha=1;ctx.strokeRect(bx+.5,by+.5,bw,bh);
+    ctx.textAlign="left";ctx.textBaseline="top";rows.forEach((r,j)=>{ctx.fillStyle=r[1];ctx.fillText(r[0],bx+7,by+5+j*16);});
+  }
+}
+function legend(id,items){document.getElementById(id).innerHTML=items.filter(Boolean).map(it=>`<span class="${it.dash?"dash":""}" style="--c:var(--${it.color==="accent"?"top":it.color})">${esc(it.name)}</span>`).join("");}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* ---------- UI binding ---------- */
+const $=id=>document.getElementById(id);
+const pwMax=()=>Math.max(10,P().pe*2);
+const pwToSlider=w=>Math.log(w/0.1)/Math.log(pwMax()/0.1);
+const sliderToPw=s=>+(0.1*Math.pow(pwMax()/0.1,s)).toPrecision(2);
+const pairs=[["vb",1],["fb",0],["pd",1],["ql",1]];
+pairs.forEach(([key,dec])=>{
+  const r=$(key),n=$(key+"-n");
+  r.addEventListener("input",()=>{P()[key]=+r.value;n.value=(+r.value).toFixed(dec);update();});
+  n.addEventListener("change",()=>{const v=parseFloat(n.value);if(isFinite(v)&&v>0)P()[key]=v;syncUI();update();});
+});
+const nums=[["hpf",10],["lpf",20],["trim",-99],["dly",0],["rs",0]];
+nums.forEach(([key,mn])=>$(key+"-n").addEventListener("change",e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>=mn)P()[key]=v;syncUI();update();}));
+$("pw").addEventListener("input",()=>{P().power=sliderToPw(+$("pw").value);$("pw-n").value=P().power;update();});
+$("pw-n").addEventListener("change",()=>{const v=parseFloat($("pw-n").value);if(isFinite(v)&&v>0)P().power=v;syncUI();update();});
+$("pn").addEventListener("change",()=>{P().pn=+$("pn").value;update();});
+$("n").addEventListener("change",()=>{P().n=+$("n").value;update();});
+$("on").addEventListener("change",()=>{ST.sub.on=$("on").checked;update();});
+$("hp").addEventListener("change",()=>{P().hp=$("hp").value;update();});
+$("lp").addEventListener("change",()=>{P().lp=$("lp").value;update();});
+$("pol").addEventListener("change",()=>{P().pol=+$("pol").value;update();});
+$("t-cb").addEventListener("click",()=>{P().type="cb";update();});
+$("t-br").addEventListener("click",()=>{P().type="br";update();});
+function setCh(c){act=c;$("d-top").setAttribute("aria-pressed",String(c==="top"));$("d-sub").setAttribute("aria-pressed",String(c==="sub"));
+  $("wrap").classList.toggle("sub-active",c==="sub");$("dstatus").textContent="";renderPresets();syncUI();update();}
+$("d-top").addEventListener("click",()=>setCh("top"));
+$("d-sub").addEventListener("click",()=>setCh("sub"));
+
+/* Treiberauswahl */
+function renderDrvSelect(){
+  const L=lib(), b=Object.keys(BUILTIN), u=Object.keys(USER);
+  const opt=k=>`<option value="${esc(k)}">${esc(L[k].name)}${L[k].desc?" · "+esc(L[k].desc):""}</option>`;
+  let h=`<optgroup label="Bibliothek">${b.map(opt).join("")}</optgroup>`;
+  if(u.length)h+=`<optgroup label="Eigene Treiber">${u.map(opt).join("")}</optgroup>`;
+  h+=`<option value="__new">+ Neuer Treiber (Werte eintragen)</option>`;
+  if(P().drv==="__custom")h+=`<option value="__custom">${esc(P().name||"Eigene Werte")} (nicht gespeichert)</option>`;
+  $("drv").innerHTML=h;
+  $("drv").value=lib()[P().drv]||P().drv==="__custom"?P().drv:"__custom";
+}
+$("drv").addEventListener("change",()=>{
+  const k=$("drv").value;
+  if(k==="__new"){Object.assign(P(),{drv:"__custom",name:"Neuer Treiber",desc:""});$("tsdetails").open=true;$("dname").focus();$("dstatus").textContent="Trage die Datenblattwerte unter „Treiberparameter“ ein.";}
+  else if(lib()[k]){Object.assign(P(),pickDrv(k),{drv:k});$("dstatus").textContent="Tipp: Jetzt einen Gehäusevorschlag anklicken.";}
+  renderPresets();syncUI();update();
+});
+$("dname").addEventListener("change",()=>{P().name=$("dname").value.trim()||"Ohne Namen";markCustom();});
+$("ddesc").addEventListener("change",()=>{P().desc=$("ddesc").value.trim();markCustom();});
+function markCustom(){const d=lib()[P().drv];if(!d||DRVKEYS.some(k=>d[k]!==P()[k])){if(!USER[P().drv])P().drv="__custom";}syncUI();update();}
+function saveUserLib(){try{localStorage.setItem(LS_DRV,JSON.stringify(USER));return true;}catch(e){return false;}}
+$("dsave").addEventListener("click",()=>{
+  const p=P();let key=p.drv;
+  if(!USER[key]){key="u-"+(p.name||"treiber").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30)+"-"+Date.now().toString(36);}
+  const o={};DRVKEYS.forEach(k=>o[k]=p[k]);USER[key]=o;p.drv=key;
+  const ok=saveUserLib();
+  $("dstatus").textContent=ok?`„${p.name}“ gespeichert. Er steht jetzt bei beiden Kanälen in der Liste.`:"In diesem Browser kann nichts gespeichert werden. Nutze „Setup als Datei speichern“.";
+  syncUI();update();
+});
+$("ddel").addEventListener("click",()=>{
+  const k=P().drv;if(!USER[k])return;const nm=USER[k].name;delete USER[k];saveUserLib();
+  ["top","sub"].forEach(ch=>{if(ST[ch].drv===k)ST[ch].drv="__custom";});
+  $("dstatus").textContent=`„${nm}“ aus der Liste gelöscht. Die Werte bleiben im aktuellen Kanal stehen.`;syncUI();update();
+});
+
+$("tsgrid").innerHTML=TSDEF.map(([k,l,u,st,mn,mx])=>`<div class="field"><label for="ts-${k}">${l} <small>${u}</small></label><input id="ts-${k}" type="number" step="${st}" min="${mn}" max="${mx}"></div>`).join("");
+TSDEF.forEach(([k,,,,mn])=>$("ts-"+k).addEventListener("change",e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>=mn&&(v>0||k==="le"||k==="dvol"))P()[k]=v;markCustom();}));
+$("reset-ts").addEventListener("click",()=>{const d=lib()[P().drv];if(d){Object.assign(P(),pickDrv(P().drv));syncUI();update();}else{$("dstatus").textContent="Für eigene, nicht gespeicherte Werte gibt es keinen Ausgangswert.";}});
+
+function syncUI(){
+  const p=P();
+  $("vb").max=Math.max(30,Math.min(300,Math.ceil(p.vas*4)));
+  pairs.forEach(([key,dec])=>{$(key).value=p[key];$(key+"-n").value=(+p[key]).toFixed(dec);});
+  $("pw").value=pwToSlider(p.power);$("pw-n").value=p.power;
+  nums.forEach(([key])=>{$(key+"-n").value=p[key];});
+  $("pn").value=p.pn;$("n").value=p.n;$("hp").value=p.hp;$("lp").value=p.lp;$("pol").value=String(p.pol);
+  $("on").checked=ST.sub.on;$("sub-opts").style.display=act==="sub"?"":"none";
+  TSDEF.forEach(([k])=>{$("ts-"+k).value=p[k];});
+  $("dname").value=p.name;$("ddesc").value=p.desc||"";
+  $("ddel").disabled=!USER[p.drv];
+  renderDrvSelect();
+  $("d-top-s").textContent=(ST.top.n>1?ST.top.n+"× ":"")+ST.top.name;
+  $("d-sub-s").textContent=ST.sub.on?(ST.sub.n>1?ST.sub.n+"× ":"")+ST.sub.name:"nicht verwendet";
+  $("freezetxt").textContent=frozen[act]?"Vergleich: "+frozen[act].label+" (grau)":"Halte eine Variante fest, ändere dann Werte – die alte Kurve bleibt grau stehen.";
+}
+
+function portFor(p,vb,fb){ // Rohrfläche ~25 % von Sd, max 4 Rohre
+  const sp=0.25*p.sd; let pn=1, D=Math.sqrt(4*sp/Math.PI);
+  while(D>8&&pn<4){pn++;D=Math.sqrt(4*sp/pn/Math.PI);}
+  return {pd:+D.toFixed(1),pn};
+}
+function presets(){
+  const p=P(), q=p.qes*p.qms/(p.qes+p.qms);
+  const vbQ=t=>+(p.vas/((t/q)*(t/q)-1)).toFixed(1);
+  const list=[];
+  if(q<0.68)list.push({n:"Geschlossen, Qtc 0,71 · "+vbQ(0.707)+" L",s:{type:"cb",vb:vbQ(0.707)}});
+  if(q<0.55)list.push({n:"Geschlossen, Qtc 0,6 · "+vbQ(0.6)+" L",s:{type:"cb",vb:vbQ(0.6)}});
+  if(q>=0.68)list.push({n:"Geschlossen 1,5 × Vas",s:{type:"cb",vb:+(1.5*p.vas).toFixed(1)}});
+  const vb0=15*p.vas*Math.pow(q,2.87), fb0=0.42*p.fs*Math.pow(q,-0.9);
+  [[1,1,"BR flach (QB3)"],[1.6,0.86,"BR größer"],[2.5,0.75,"BR tief"]].forEach(([kv,kf,lab])=>{
+    const vb=+(vb0*kv).toFixed(1), fb=Math.round(fb0*kf);
+    list.push({n:`${lab} · ${vb} L / ${fb} Hz`,s:Object.assign({type:"br",vb,fb},portFor(p,vb,fb))});
+  });
+  return list;
+}
+function renderPresets(){
+  $("presets").innerHTML=presets().map((p,i)=>`<button class="btn" data-i="${i}">${esc(p.n)}</button>`).join("");
+  $("presets").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{Object.assign(P(),presets()[+b.dataset.i].s);syncUI();update();}));
+}
+
+$("freeze").addEventListener("click",()=>{const p=P();frozen[act]={r:simulate(p,"box"),label:p.name+", "+(p.type==="br"?"BR ":"geschl. ")+p.vb+" L"+(p.type==="br"?" / "+p.fb+" Hz":"")};syncUI();update();});
+$("unfreeze").addEventListener("click",()=>{frozen[act]=null;syncUI();update();});
+
+/* Setup speichern/laden */
+const setupJSON=()=>JSON.stringify({app:"lautsprecher-sim",version:1,top:ST.top,sub:ST.sub},null,1);
+const sstat=t=>{$("sstatus").textContent=t;};
+function loadSetup(txt){
+  try{const o=JSON.parse(txt);if(!o||!o.top)throw 0;ST=sanitize(o);frozen.top=frozen.sub=null;renderPresets();syncUI();update();sstat(`Geladen: ${ST.top.name}${ST.sub.on?" + "+ST.sub.name:""}.`);}
+  catch(e){sstat("Das ist kein gültiges Setup. Erwartet wird der Text, den „Kopieren“ oder „Als Datei speichern“ erzeugt.");}
+}
+$("s-dl").addEventListener("click",()=>{
+  try{const b=new Blob([setupJSON()],{type:"application/json"});const a=document.createElement("a");
+    a.href=URL.createObjectURL(b);a.download=("setup-"+ST.top.name+(ST.sub.on?"-"+ST.sub.name:"")).replace(/[^\w\-]+/g,"_")+".json";
+    document.body.appendChild(a);a.click();a.remove();sstat("Datei wird gespeichert. Falls nichts passiert: „Kopieren“ nutzen.");}
+  catch(e){sstat("Speichern als Datei ist hier blockiert. Nutze „Kopieren“ und füge den Text in eine Datei ein.");}
+});
+$("s-copy").addEventListener("click",()=>{
+  const t=setupJSON();$("s-text").value=t;
+  try{navigator.clipboard.writeText(t).then(()=>sstat("Setup in die Zwischenablage kopiert."),()=>sstat("Text steht im Feld unten – markieren und kopieren."));}
+  catch(e){sstat("Text steht im Feld unten – markieren und kopieren.");}
+});
+$("s-paste").addEventListener("click",()=>loadSetup($("s-text").value));
+$("s-file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>loadSetup(String(r.result));r.readAsText(f);e.target.value="";});
+$("s-reset").addEventListener("click",()=>{ST=defaults();frozen.top=frozen.sub=null;renderPresets();syncUI();update();sstat("Auf das Standard-Setup zurückgesetzt.");});
+
+["c-sys","c-spl","c-max","c-x","c-z","c-v","c-gd"].forEach(mkChart);
+
+function tile(k,v,unit,s,state){return `<div class="tile ${state||""}"><div class="k">${k}</div><div class="v">${v}<small> ${unit}</small></div><div class="s">${s||""}</div></div>`;}
+function pill(state,txt){return `<span class="pill ${state}">${txt}</span>`;}
+
+function update(){
+  const p=P(), br=p.type==="br";
+  const curColor=act==="sub"?"sub":"top";
+  $("t-cb").setAttribute("aria-pressed",String(!br));$("t-br").setAttribute("aria-pressed",String(br));
+  $("br-only").style.display=br?"":"none";$("sec-v").classList.toggle("hidden",!br);
+  $("hpf-n").disabled=p.hp==="off";$("lpf-n").disabled=p.lp==="off";
+  const useSub=ST.sub.on;
+  const tname=(ST.top.n>1?ST.top.n+"× ":"")+ST.top.name, sname=(ST.sub.n>1?ST.sub.n+"× ":"")+ST.sub.name;
+  $("title").textContent=useSub?`${tname} + ${sname} · Simulation`:`${tname} · Simulation`;
+  try{localStorage.setItem(LS_SET,setupJSON());}catch(e){}
+
+  // System
+  const rt=simulate(ST.top,"box"), rs=simulate(ST.sub,"box");
+  const sum=new Float64Array(NPTS);
+  for(let i=0;i<NPTS;i++){const s=useSub?add(rt.p[i],rs.p[i]):rt.p[i];sum[i]=20*Math.log10(Math.max(mag(s),1e-12)/PREF);}
+  let acc=0,cnt=0;for(let i=0;i<NPTS;i++){if(freqs[i]>=60&&freqs[i]<=600){acc+=sum[i];cnt++;}}
+  const sref=acc/cnt;
+  const sf3=fDown(sum,sref,3,150), sf6=fDown(sum,sref,6,150);
+  let txt=` · −3 dB bei ${fx(sf3,0)} Hz, −6 dB bei ${fx(sf6,0)} Hz`;
+  if(useSub){
+    const tilt=interp(rt.spl,400)-interp(rs.spl,60);
+    let dipF=0,dip=0;for(let i=0;i<NPTS;i++){const f=freqs[i];if(f<30||f>500)continue;const ideal=20*Math.log10((mag(rt.p[i])+mag(rs.p[i]))/PREF);const d=ideal-sum[i];if(d>dip){dip=d;dipF=f;}}
+    if(Math.abs(tilt)>2)txt+=` · Bass ${tilt>0?tilt.toFixed(1)+" dB leiser":(-tilt).toFixed(1)+" dB lauter"} als Top`;
+    if(dip>3)txt+=` · Auslöschung ${dip.toFixed(1)} dB bei ${dipF.toFixed(0)} Hz – Polarität/Delay prüfen`;
+  }
+  $("systxt").textContent=txt;
+  const sTop=Math.ceil((Math.max(maxOf(sum),maxOf(rt.spl),useSub?maxOf(rs.spl):-1e9)+3)/5)*5;
+  charts["c-sys"].cfg={ymin:sTop-50,ymax:sTop,step:5,unit:"dB SPL",unitShort:"dB",series:[
+    useSub?{data:rt.spl,color:"top",width:1.5,name:"Top"}:null,useSub?{data:rs.spl,color:"sub",width:1.5,name:"Bass"}:null,
+    {data:sum,color:"ink",width:2.6,name:useSub?"Summe":"Top"}].filter(Boolean),hlines:[{v:sref,label:"Mittel 60–600 Hz",color:"muted"},{v:sref-3,label:"−3 dB",color:"muted"}]};
+  legend("lg-sys",[{name:useSub?"Summe":"Top",color:"ink"},useSub?{name:"Top "+tname+" · "+ST.top.power+" W",color:"top"}:null,useSub?{name:"Bass "+sname+" · "+ST.sub.power+" W",color:"sub"}:null]);
+
+  // Einzelansicht
+  const r=act==="top"?rt:rs, ib=simulate(p,"baffle"), d=r.d, pt=r.pt;
+  const lab=$("seclabel");lab.style.setProperty("--cur",`var(--${curColor})`);
+  lab.querySelector("span").textContent=`Einzelansicht: ${act==="top"?"Top":"Bass"} · ${(p.n>1?p.n+"× ":"")+p.name}${act==="sub"&&!useSub?" (nicht im System)":""}`;
+  const refF=p.lp!=="off"?Math.min(p.lpf*0.6,250):250;
+  const ref=interp(r.spl,refF);
+  const f3=fDown(r.spl,ref,3,refF), f6=fDown(r.spl,ref,6,refF), f10=fDown(r.spl,ref,10,refF);
+  $("volttxt").innerHTML=`= <b>${r.V.toFixed(2)} V</b> eff. an ${p.znom} Ω · Pmax laut Eingabe: ${p.pe} W.`;
+  const gross=p.vb+p.dvol+(br?pt.vol*1000:0);
+  $("grosstxt").innerHTML=`Bruttovolumen ca. <b>${gross.toFixed(1)} L</b> pro Gehäuse (inkl. ~${p.dvol} L Treiber${br?" und Rohr":""}).`;
+  if(br){
+    const bad=pt.lphys<0.5*pt.D, long=pt.lphys>Math.cbrt(p.vb*1e-3)*1.2;
+    $("porttxt").innerHTML=bad?`Rohr wäre <b>${(pt.lphys*100).toFixed(1)} cm</b> lang – zu kurz. Durchmesser verkleinern oder tiefer abstimmen.`:
+      `Rohrlänge physisch <b>${(pt.lphys*100).toFixed(1)} cm</b> (effektiv ${(pt.leff*100).toFixed(1)} cm), Querschnitt ${(pt.spt*1e4).toFixed(1)} cm². Rohrresonanz ca. ${Math.round(C0/(2*pt.leff))} Hz.`+(long?" Länger als das Gehäuse tief ist: Schlitzrohr oder Winkel einplanen.":"");
+  }
+  $("derived").innerHTML=`Qts ${d.qts.toFixed(3)} · Mms ${(d.mms*1000).toFixed(1)} g · Cms ${(d.cms*1e6).toFixed(0)} µm/N<br>Bl ${d.bl.toFixed(2)} T·m · Rms ${d.rms.toFixed(2)} kg/s · η₀ ${(d.eta*100).toFixed(2)} %<br>Kennschalldruck ${d.spl1w.toFixed(1)} dB/1W/1m · EBP ${(p.fs/p.qes).toFixed(0)} ${p.fs/p.qes>100?"(eher Bassreflex)":p.fs/p.qes<50?"(eher geschlossen)":""}`;
+
+  let xmaxPk=0,xf=0;for(let i=0;i<NPTS;i++){if(freqs[i]>=15&&r.x[i]>xmaxPk){xmaxPk=r.x[i];xf=freqs[i];}}
+  const xs=xmaxPk>p.xmax?"crit":xmaxPk>0.8*p.xmax?"warn":"ok";
+  let html="";
+  html+=tile("Untere Grenzfrequenz −3 dB",fx(f3,0),"Hz",`−6 dB: ${fx(f6,0)} Hz · −10 dB: ${fx(f10,0)} Hz (inkl. Filter)`);
+  if(br){
+    html+=tile("Abstimmung Fb",p.fb,"Hz",`${p.vb} L netto · Fb/Fs = ${(p.fb/p.fs).toFixed(2)}`);
+  }else{
+    const qe=p.qes*(p.re+p.rs)/p.re, qt=qe*p.qms/(qe+p.qms), a=p.vas/p.vb;
+    const qtc=qt*Math.sqrt(1+a), fc=p.fs*Math.sqrt(1+a);
+    html+=tile("Systemgüte Qtc",qtc.toFixed(2),"",`Fc ${fc.toFixed(0)} Hz · ${qtc<0.6?"stark bedämpft":qtc<0.75?"neutral":qtc<1?"leicht überhöht":"Bassbuckel"}`,qtc>1?"warn":"ok");
+  }
+  html+=tile("Max. Auslenkung bei "+p.power+" W",xmaxPk.toFixed(2),"mm",`bei ${xf.toFixed(0)} Hz · Xmax ${p.xmax} mm ${pill(xs,xs==="ok"?"OK":xs==="warn"?"knapp":"über Xmax")}`,xs);
+  if(br){
+    let vmx=0,vf=0;for(let i=0;i<NPTS;i++){if(r.v[i]>vmx){vmx=r.v[i];vf=freqs[i];}}
+    const vs=vmx>17?"crit":vmx>10?"warn":"ok";
+    html+=tile("Max. Rohrgeschwindigkeit",vmx.toFixed(1),"m/s",`bei ${vf.toFixed(0)} Hz ${pill(vs,vs==="ok"?"leise":vs==="warn"?"hörbar möglich":"Strömungsgeräusch")}`,vs);
+  }
+  const fA=Math.max(40,Math.round((isFinite(f3)?f3:60)*1.3/10)*10), fB=fA*2;
+  const li=Math.round(Math.log(fA/FMIN)/Math.log(FMAX/FMIN)*(NPTS-1));
+  html+=tile(`Maximalpegel bei ${fA} Hz`,interp(r.max,fA).toFixed(1),"dB",`bei ${fB} Hz: ${interp(r.max,fB).toFixed(1)} dB · Grenze: ${r.lim[li]==="x"?"Auslenkung":"thermisch"}${p.n>1?" · "+p.n+" Treiber":""}`);
+  $("tiles").innerHTML=html;
+
+  const fz=frozen[act]&&frozen[act].r;
+  const top=Math.ceil((Math.max(maxOf(r.spl),maxOf(ib.spl),fz?maxOf(fz.spl):-1e9)+3)/5)*5;
+  charts["c-spl"].cfg={ymin:top-50,ymax:top,step:5,unit:"dB SPL",unitShort:"dB",series:[
+    {data:ib.spl,color:"muted",width:1.25,dash:[5,4],name:"unendl. Schallwand"},
+    fz?{data:fz.spl,color:"ghost",width:2,name:"Vergleich"}:null,
+    br?{data:r.cone,color:curColor,width:1,alpha:.45,name:"Membran"}:null,
+    br?{data:r.port,color:"accent2",width:1.25,name:"Rohr"}:null,
+    {data:r.spl,color:curColor,width:2.4,fill:true,name:"Gesamt"}].filter(Boolean),
+    hlines:[{v:ref-3,label:"−3 dB",color:"muted"}]};
+  legend("lg-spl",[{name:"Gesamt (mit Filter)",color:curColor},br?{name:"Rohr",color:"accent2"}:null,{name:"unendl. Schallwand",color:"muted",dash:1},fz?{name:"Vergleich",color:"ghost"}:null]);
+
+  const mtop=Math.ceil((Math.max(maxOf(r.max),fz?maxOf(fz.max):-1e9)+3)/5)*5;
+  charts["c-max"].cfg={ymin:mtop-50,ymax:mtop,step:5,unit:"dB SPL",unitShort:"dB",series:[fz?{data:fz.max,color:"ghost",name:"Vergleich"}:null,{data:r.max,color:curColor,width:2.4,fill:true,name:"Max. SPL"}].filter(Boolean)};
+  legend("lg-max",[{name:"Max. SPL (Xmax oder "+p.pe+" W)",color:curColor},fz?{name:"Vergleich",color:"ghost"}:null]);
+
+  const xTop=Math.max(p.xmax*1.6,Math.min(maxOf(r.x,15)*1.1,p.xmax*8));
+  charts["c-x"].cfg={ymin:0,ymax:xTop,unit:"mm",unitShort:"mm",dec:2,series:[fz?{data:fz.x,color:"ghost",name:"Vergleich"}:null,{data:r.x,color:curColor,width:2.4,fill:true,name:"Auslenkung"}].filter(Boolean),hlines:[{v:p.xmax,label:"Xmax "+p.xmax+" mm",color:"crit"}]};
+  legend("lg-x",[{name:"bei "+p.power+" W",color:curColor},{name:"Xmax",color:"crit",dash:1},fz?{name:"Vergleich",color:"ghost"}:null]);
+
+  const zTop=Math.ceil(Math.max(maxOf(r.z),fz?maxOf(fz.z):0)*1.1/10)*10;
+  charts["c-z"].cfg={ymin:0,ymax:zTop,unit:"Ω",unitShort:"Ω",series:[fz?{data:fz.z,color:"ghost",name:"Vergleich"}:null,{data:r.z,color:curColor,width:2.4,name:"|Z|"}].filter(Boolean),hlines:[{v:p.re+p.rs,label:"Re "+(p.re+p.rs).toFixed(1)+" Ω",color:"muted"}]};
+  legend("lg-z",[{name:"|Z|",color:curColor},fz?{name:"Vergleich",color:"ghost"}:null]);
+
+  if(br){
+    const vTop=Math.max(25,Math.ceil(maxOf(r.v)*1.1/5)*5);
+    charts["c-v"].cfg={ymin:0,ymax:vTop,unit:"m/s",unitShort:"m/s",series:[fz&&fz.br?{data:fz.v,color:"ghost",name:"Vergleich"}:null,{data:r.v,color:"accent2",width:2.4,fill:true,name:"Luft"}].filter(Boolean),hlines:[{v:17,label:"17 m/s ≈ 5 % c, Strömungsgeräusche",color:"crit"},{v:10,label:"10 m/s",color:"warn"}]};
+    legend("lg-v",[{name:"bei "+p.power+" W",color:"accent2"}]);
+  }
+  const gTop=Math.max(10,Math.ceil(Math.max(maxOf(r.gd,20),fz?maxOf(fz.gd,20):0)*1.1/5)*5);
+  charts["c-gd"].cfg={ymin:0,ymax:Math.min(gTop,200),unit:"ms",unitShort:"ms",series:[fz?{data:fz.gd,color:"ghost",name:"Vergleich"}:null,{data:r.gd,color:curColor,width:2.4,name:"Laufzeit"}].filter(Boolean)};
+  legend("lg-gd",[{name:"Gruppenlaufzeit (mit Filter)",color:curColor},fz?{name:"Vergleich",color:"ghost"}:null]);
+
+  Object.values(charts).forEach(draw);
+}
+
+const redraw=()=>Object.values(charts).forEach(draw);
+const ro=new ResizeObserver(redraw);
+Object.values(charts).forEach(c=>ro.observe(c.canvas));
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);}catch(e){}
+new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+renderPresets();syncUI();update();
+})();
+</script>
+</body>
+</html>
