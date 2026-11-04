@@ -280,12 +280,14 @@ canvas{display:block;width:100%;height:250px;touch-action:none}
 "use strict";
 const RHO=1.18, C0=343, PREF=20e-6, QP=60;
 const FMIN=10, FMAX=2000, NPTS=420;
-const LS_DRV="lsim-drivers-v1", LS_SET="lsim-setup-v2";
+const LS_DRV="lsim-drivers-v1", LS_SET="lsim-setup-v3";
 
 /* ---------- Treiberbibliothek (Datenblattwerte, loudspeakerdatabase.com) ---------- */
 const BUILTIN={
   "bc-6fhx51":{name:"B&C 6FHX51",desc:"6,5″ Koax, 8 Ω",fs:85,qms:7.8,qes:0.40,vas:5.0,re:5.5,le:1.0,sd:132,xmax:5.7,pe:150,znom:8,dvol:1.0},
   "sica-8s25cp":{name:"SICA 8S2,5CP",desc:"8″ Kickbass, 8 Ω",fs:54,qms:3.44,qes:0.37,vas:18.6,re:5.1,le:1.0,sd:214,xmax:5.0,pe:300,znom:8,dvol:1.3},
+  "bc-10bg76":{name:"B&C 10BG76",desc:"10″ Sub, Neo, 4,9 kg",fs:49,qms:5.74,qes:0.23,vas:16.7,re:4.1,le:1.37,sd:320,xmax:9.6,pe:500,znom:8,dvol:1.6},
+  "faital-10rs350":{name:"FaitalPRO 10RS350",desc:"10″ Sub, Neo, 4,2 kg",fs:40,qms:5.2,qes:0.40,vas:44.3,re:5.3,le:0.95,sd:344,xmax:7.37,pe:300,znom:8,dvol:1.4},
   "faital-12rs1066":{name:"FaitalPRO 12RS1066",desc:"12″ Sub, Neo, 6,6 kg",fs:42,qms:13.9,qes:0.34,vas:29.5,re:5.1,le:1.35,sd:476,xmax:12.45,pe:1000,znom:8,dvol:2.9},
   "faital-12xl1200":{name:"FaitalPRO 12XL1200",desc:"12″ Sub, Neo",fs:50,qms:14.8,qes:0.43,vas:25,re:5.0,le:1.3,sd:518,xmax:12.45,pe:1400,znom:8,dvol:2.9},
   "faital-12fx600":{name:"FaitalPRO 12FX600",desc:"12″ Sub, Neo, 5,5 kg",fs:48,qms:6.88,qes:0.25,vas:39,re:5.3,le:1.34,sd:500,xmax:9.9,pe:700,znom:8,dvol:2.4},
@@ -305,7 +307,7 @@ const pickDrv=k=>{const d=lib()[k];const o={};DRVKEYS.forEach(x=>o[x]=d[x]);retu
 function defaults(){
   return {
     top:Object.assign(pickDrv("bc-6fhx51"),{drv:"bc-6fhx51",type:"br",vb:8,fb:66,pd:5.5,pn:1,ql:7,power:150,rs:0,hp:"lr4",hpf:100,lp:"off",lpf:200,trim:0,dly:0,pol:1,n:1,on:true}),
-    sub:Object.assign(pickDrv("faital-12rs1066"),{drv:"faital-12rs1066",type:"br",vb:50,fb:44,pd:11,pn:2,ql:7,power:1000,rs:0,hp:"lr4",hpf:35,lp:"lr4",lpf:100,trim:0,dly:0,pol:1,n:1,on:true})
+    sub:Object.assign(pickDrv("bc-10bg76"),{drv:"bc-10bg76",type:"br",vb:20,fb:46,pd:9,pn:1,ql:7,power:330,rs:0,hp:"lr4",hpf:39,lp:"lr4",lpf:100,trim:0,dly:0,pol:1,n:2,on:true})
   };
 }
 let ST=defaults();

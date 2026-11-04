@@ -28,6 +28,8 @@ Feste Bibliothek erweitern: in `index.html` den Block `BUILTIN` um einen Eintrag
 |---|---|---|---|---|---|---|
 | B&C 6FHX51 | 6,5″ Koax, 8 Ω | 85 Hz | 0,37 | 5,0 L | 132 cm² | 5,7 mm |
 | SICA 8S2,5CP | 8″ Kickbass, 8 Ω | 54 Hz | 0,33 | 18,6 L | 214 cm² | 5,0 mm |
+| B&C 10BG76 | 10″ Sub, Neo | 49 Hz | 0,22 | 16,7 L | 320 cm² | 9,6 mm |
+| FaitalPRO 10RS350 | 10″ Sub, Neo, 8 Ω | 40 Hz | 0,37 | 44,3 L | 344 cm² | 7,37 mm |
 | FaitalPRO 12RS1066 | 12″ Sub, Neo, 8 Ω | 42 Hz | 0,33 | 29,5 L | 476 cm² | 12,45 mm |
 | FaitalPRO 12XL1200 | 12″ Sub, Neo, 8 Ω | 50 Hz | 0,42 | 25 L | 518 cm² | 12,45 mm |
 | FaitalPRO 12FX600 | 12″ Sub, Neo, 8 Ω | 48 Hz | 0,24 | 39 L | 500 cm² | 9,9 mm |
@@ -38,8 +40,9 @@ Werte nach Herstellerdatenblatt (via loudspeakerdatabase.com und Hersteller-PDFs
 ## Standard-Setup (kompaktes PA, house-tauglich)
 
 - **Top:** B&C 6FHX51, Bassreflex 8 L netto / 66 Hz, 1 Rohr 5,5 cm, Hochpass 24 dB LR bei 100 Hz, 150 W
-- **Bass:** FaitalPRO 12RS1066, Bassreflex 50 L netto (ca. 62 L brutto) / 44 Hz, Portfläche ca. 190 cm² (z. B. 2 × 11 cm Rohr oder Schlitz 38 × 5 cm), ca. 50 cm lang, Subsonic 24 dB LR bei 35 Hz, Tiefpass 24 dB LR bei 100 Hz, 1000 W
-- Ergebnis (Halbraum, 1 m): Bass ca. 119 dB bei 45 Hz und 120 dB bei 50 Hz, Top ca. 115 dB. Weiche summiert bei normaler Polarität ohne Einbruch.
+- **Bass:** 2 × B&C 10BG76, jeder in eigener Box: Bassreflex 20 L netto (ca. 24 L brutto) / 46 Hz, 1 Rohr 9 cm (oder Schlitz ca. 64 cm²), ca. 38 cm lang, Subsonic 24 dB LR bei 39 Hz, Tiefpass 24 dB LR bei 100 Hz, ca. 330 W pro Treiber
+- Ergebnis (Halbraum, 1 m): eine Bassbox ca. 112 dB bei 50 Hz, zwei Boxen ca. 118 dB bei 50 Hz und 116 dB bei 45 Hz. Top ca. 115 dB.
+- Begrenzend bei 25 L ist die Luftgeschwindigkeit im Port, nicht der Treiber. Größere Alternative: FaitalPRO 12RS1066 in 50 L / 44 Hz (ca. 120 dB bei 50 Hz pro Box).
 
 ## Modell und Grenzen
 
