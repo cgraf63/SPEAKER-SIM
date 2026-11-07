@@ -34,6 +34,7 @@ Feste Bibliothek erweitern: in `index.html` den Block `BUILTIN` um einen Eintrag
 | FaitalPRO 12RS1066 | 12″ Sub, Neo, 8 Ω | 42 Hz | 0,33 | 29,5 L | 476 cm² | 12,45 mm |
 | FaitalPRO 12XL1200 | 12″ Sub, Neo, 8 Ω | 50 Hz | 0,42 | 25 L | 518 cm² | 12,45 mm |
 | FaitalPRO 12FX600 | 12″ Sub, Neo, 8 Ω | 48 Hz | 0,24 | 39 L | 500 cm² | 9,9 mm |
+| LaVoce WAF124.01 | 12″ Sub, Ferrit, 8 Ω | 42 Hz | 0,22 | 49 L | 540 cm² | 9,0 mm |
 | B&C 12TBX100 | 12″ Sub, Ferrit, 8 Ω | 42 Hz | 0,26 | 37,5 L | 531 cm² | 9,0 mm |
 
 Werte nach Herstellerdatenblatt (via loudspeakerdatabase.com und Hersteller-PDFs).
